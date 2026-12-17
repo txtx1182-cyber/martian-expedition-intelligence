@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import HeaderBar from './components/HeaderBar';
 import TraversePlannerDrawer from './components/TraversePlannerDrawer';
 import MarsTrekMap from './components/MarsTrekMap';
@@ -52,6 +53,30 @@ export default function App() {
 
   // Hovered Traverse Point along Elevation Profile
   const [hoveredTraversePoint, setHoveredTraversePoint] = useState(null);
+
+  // Sliding Taskbar / Drawer States
+  const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(true);
+  const [isRightDrawerOpen, setIsRightDrawerOpen] = useState(true);
+
+  const handleSelectTarget = (targetId) => {
+    setActiveTargetId(targetId);
+    if (targetId) {
+      setIsRightDrawerOpen(true);
+    }
+  };
+
+  const handleToggleCleanMap = () => {
+    const anyOpen = isLeftDrawerOpen || (Boolean(activeTargetId) && isRightDrawerOpen);
+    if (anyOpen) {
+      setIsLeftDrawerOpen(false);
+      setIsRightDrawerOpen(false);
+    } else {
+      setIsLeftDrawerOpen(true);
+      if (activeTargetId) {
+        setIsRightDrawerOpen(true);
+      }
+    }
+  };
 
   const handleOpacityChange = (layerId, newOpacity) => {
     setLayerOpacities(prev => {
@@ -108,6 +133,7 @@ export default function App() {
     };
     setCustomRouteWaypoints(prev => [...prev, newPoint]);
     setRouteTab('BUILD_EVA');
+    setIsLeftDrawerOpen(true);
     setFlyToRouteTrigger(prev => prev + 1);
   };
 
@@ -151,15 +177,20 @@ export default function App() {
         onTriggerSepAlert={() => setSepAlertActive(true)}
         onResetSepAlert={() => setSepAlertActive(false)}
         activeTargetId={activeTargetId}
-        onSelectTarget={setActiveTargetId}
+        onSelectTarget={handleSelectTarget}
         onOpenEnvHonestyModal={() => setIsEnvHonestyOpen(true)}
+        isLeftDrawerOpen={isLeftDrawerOpen}
+        onToggleLeftDrawer={() => setIsLeftDrawerOpen(prev => !prev)}
+        isRightDrawerOpen={isRightDrawerOpen}
+        onToggleRightDrawer={() => setIsRightDrawerOpen(prev => !prev)}
+        onToggleCleanMap={handleToggleCleanMap}
       />
 
       {/* Emergency SEP Proton Storm Alarm Dropdown */}
       <SepAlertBanner
         isActive={sepAlertActive}
         onDismiss={() => setSepAlertActive(false)}
-        onNavigateToShelter={(shelterId) => setActiveTargetId(shelterId)}
+        onNavigateToShelter={(shelterId) => handleSelectTarget(shelterId)}
       />
 
       {/* Main Full-Viewport Spatial Workspace */}
@@ -186,43 +217,78 @@ export default function App() {
           layerOpacities={layerOpacities}
           onOpacityChange={handleOpacityChange}
           activeTargetId={activeTargetId}
-          onSelectTarget={setActiveTargetId}
+          onSelectTarget={handleSelectTarget}
           onOpenEnvHonestyModal={() => setIsEnvHonestyOpen(true)}
+          isOpen={isLeftDrawerOpen}
+          onToggleOpen={() => setIsLeftDrawerOpen(prev => !prev)}
         />
 
         {/* Center: Real Web Mercator Planetary Satellite Map (Leaflet) */}
-        <div className="flex-1 h-full relative flex flex-col overflow-hidden">
+        <div className="flex-1 h-full relative flex flex-col overflow-hidden min-w-0">
           <div className="flex-1 w-full h-full relative overflow-hidden">
             <MarsTrekMap
               activeMapMode={activeMapMode}
               layerOpacities={layerOpacities}
               activeTargetId={activeTargetId}
-              onSelectTarget={setActiveTargetId}
+              onSelectTarget={handleSelectTarget}
               activeRoutePoints={activeRoutePoints}
               flyToRouteTrigger={flyToRouteTrigger}
               isMapClickWaypointMode={isMapClickWaypointMode}
               onMapClickAddWaypoint={handleMapClickAddWaypoint}
               hoveredTraversePoint={hoveredTraversePoint}
             />
+
+            {/* Floating Left Edge Slide Handle (when Planner Taskbar is slid closed) */}
+            {!isLeftDrawerOpen && (
+              <button
+                type="button"
+                onClick={() => setIsLeftDrawerOpen(true)}
+                title="Slide Planner Taskbar Open"
+                className="absolute top-1/2 -translate-y-1/2 left-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-l-0 border-slate-300 rounded-r-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
+              >
+                <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold tracking-widest uppercase">
+                  Planner
+                </span>
+              </button>
+            )}
+
+            {/* Floating Right Edge Slide Handle (when Target Dossier is slid closed) */}
+            {activeTarget && !isRightDrawerOpen && (
+              <button
+                type="button"
+                onClick={() => setIsRightDrawerOpen(true)}
+                title={`Slide ${activeTarget.num} Dossier Open`}
+                className="absolute top-1/2 -translate-y-1/2 right-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-r-0 border-slate-300 rounded-l-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
+              >
+                <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+                <span className="[writing-mode:vertical-rl] text-[10px] font-mono font-bold tracking-widest uppercase">
+                  {activeTarget.num} Dossier
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Collapsible Bottom Drawer: Along-Track Elevation Profile */}
           <ElevationProfileDrawer
             onHoverPoint={setHoveredTraversePoint}
             hoveredPoint={hoveredTraversePoint}
-            onSelectTarget={setActiveTargetId}
+            onSelectTarget={handleSelectTarget}
             activeRoutePoints={activeRoutePoints}
           />
         </div>
 
         {/* Right Slide-over Drawer: 8-Part Evidence Chain Card */}
-        {activeTarget && (
-          <TargetEvidenceCard
-            target={activeTarget}
-            onClose={() => setActiveTargetId(null)}
-            onAddTargetToRoute={handleAddTargetToRoute}
-          />
-        )}
+        <TargetEvidenceCard
+          target={activeTarget}
+          isOpen={isRightDrawerOpen}
+          onToggleOpen={() => setIsRightDrawerOpen(prev => !prev)}
+          onClose={() => {
+            setIsRightDrawerOpen(false);
+            setActiveTargetId(null);
+          }}
+          onAddTargetToRoute={handleAddTargetToRoute}
+        />
       </main>
 
       {/* Environmental & Radiation Honesty Modal */}

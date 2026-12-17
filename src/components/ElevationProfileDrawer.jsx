@@ -106,8 +106,12 @@ export default function ElevationProfileDrawer({
         </div>
       </div>
 
-      {/* Chart Canvas Area */}
-      {!isCollapsed && (
+      {/* Chart Canvas Area (Smooth vertical slide) */}
+      <div
+        className={`bg-white overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+          isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[175px] opacity-100'
+        }`}
+      >
         <div className="p-3 bg-white overflow-x-auto">
           <div className="min-w-[800px] max-w-5xl mx-auto h-[130px] relative">
             <svg 
@@ -216,7 +220,7 @@ export default function ElevationProfileDrawer({
             </svg>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

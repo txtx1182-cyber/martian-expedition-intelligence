@@ -13,16 +13,36 @@ import {
   FlaskConical, 
   Eye, 
   Info,
-  Plus
+  Plus,
+  PanelRightClose
 } from 'lucide-react';
 
-export default function TargetEvidenceCard({ target, onClose, onAddTargetToRoute }) {
-  if (!target) return null;
+export default function TargetEvidenceCard({
+  target,
+  isOpen = true,
+  onToggleOpen,
+  onClose,
+  onAddTargetToRoute
+}) {
+  if (!target) {
+    return (
+      <aside className="w-0 h-full shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out" />
+    );
+  }
 
   const { assessments, pdsProducts, evidenceChain, isPrimaryTarget, isExtended } = target;
 
   return (
-    <aside className="w-full md:w-[420px] h-full flex flex-col bg-white border-l border-slate-300 shadow-panel z-20 overflow-hidden select-none">
+    <aside
+      className={`h-full shrink-0 bg-white overflow-hidden select-none transition-[width] duration-300 ease-in-out z-20 ${
+        isOpen ? 'w-full md:w-[420px] border-l border-slate-300 shadow-panel' : 'w-0 border-l-0'
+      }`}
+    >
+      <div
+        className={`w-full md:w-[420px] h-full flex flex-col transition-transform duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
       {/* Header */}
       <div className="p-3.5 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-3">
         <div>
@@ -65,13 +85,25 @@ export default function TargetEvidenceCard({ target, onClose, onAddTargetToRoute
           )}
         </div>
 
-        <button
-          onClick={onClose}
-          className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
-          title="Close Card"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center space-x-1 shrink-0">
+          {onToggleOpen && (
+            <button
+              type="button"
+              onClick={onToggleOpen}
+              className="p-1 rounded-md text-slate-400 hover:text-terracotta-700 hover:bg-slate-200 transition-colors"
+              title="Slide Dossier Away (Keep Target Selected)"
+            >
+              <PanelRightClose className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+            title="Close Card"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Scrollable Evidence Chain Body */}
@@ -253,6 +285,7 @@ export default function TargetEvidenceCard({ target, onClose, onAddTargetToRoute
             </div>
           </div>
         </div>
+      </div>
       </div>
     </aside>
   );

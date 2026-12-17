@@ -35,8 +35,9 @@ export default function MarsTrekMap({
   const tier1OverlayRef = useRef(null);
   const tier2OverlayRef = useRef(null);
 
-  // Map Zoom State
+  // Map Zoom & Legend State
   const [currentZoom, setCurrentZoom] = useState(11);
+  const [isLegendOpen, setIsLegendOpen] = useState(true);
 
   // Computed Thermal Opacity (0.0 to 1.0)
   const rawThermal = layerOpacities.thermal ?? layerOpacities.themis_ir ?? 0;
@@ -311,7 +312,20 @@ export default function MarsTrekMap({
 
     mapInstanceRef.current = map;
 
+    // Automatically resize Leaflet viewport smoothly as side/bottom drawers slide
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.invalidateSize({ animate: false });
+          }
+        })
+      : null;
+    if (resizeObserver && mapContainerRef.current) {
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
     return () => {
+      if (resizeObserver) resizeObserver.disconnect();
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -714,39 +728,52 @@ export default function MarsTrekMap({
 
       {/* Map Legend Overlay (Bottom-Right, strictly positioned at bottom: 44px; right: 16px; with zIndex: 1000) */}
       <div 
-        className="absolute bottom-[44px] right-[16px] z-[1000] pointer-events-auto bg-white/95 backdrop-blur-sm border border-slate-300 rounded-lg p-2.5 shadow-panel text-[11px] font-mono space-y-1.5 max-w-[240px]"
+        className="absolute bottom-[44px] right-[16px] z-[1000] pointer-events-auto bg-white/95 backdrop-blur-sm border border-slate-300 rounded-lg shadow-panel text-[11px] font-mono max-w-[240px] transition-all duration-200 overflow-hidden"
         style={{ zIndex: 1000 }}
       >
-        <div className="text-[10px] font-bold text-slate-800 uppercase tracking-wider border-b border-slate-200 pb-1">
-          Planetary Map Overlays
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#C2410C] rounded"></span>
-          <span>Active EVA Route Track</span>
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#10B981] rounded"></span>
-          <span>CRISM Olivine (Séítah)</span>
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#0284C7] rounded"></span>
-          <span>CRISM Smectite Clays (Delta)</span>
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#D97706] rounded"></span>
-          <span>Vivianite/Greigite Redox Front</span>
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#7C3AED] rounded"></span>
-          <span>Margin Carbonates</span>
-        </div>
-        <div className="flex items-center space-x-2 text-slate-700">
-          <span className="w-3 h-1.5 bg-[#EF4444] rounded"></span>
-          <span>Cliff Scarp Hazard (&gt;20°)</span>
-        </div>
-        <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-200">
-          EPSG:3857 Web Mercator | 0.25–232 m/px
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsLegendOpen(prev => !prev)}
+          className={`w-full flex items-center justify-between space-x-3 px-2.5 py-2 text-[10px] font-bold text-slate-800 uppercase tracking-wider hover:bg-slate-50 transition-colors ${
+            isLegendOpen ? 'border-b border-slate-200' : ''
+          }`}
+          title={isLegendOpen ? 'Minimize Map Legend' : 'Expand Map Legend'}
+        >
+          <span>Planetary Map Overlays</span>
+          <span className="text-slate-400 text-[10px] font-mono">{isLegendOpen ? '−' : '+'}</span>
+        </button>
+
+        {isLegendOpen && (
+          <div className="p-2.5 pt-2 space-y-1.5">
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#C2410C] rounded"></span>
+              <span>Active EVA Route Track</span>
+            </div>
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#10B981] rounded"></span>
+              <span>CRISM Olivine (Séítah)</span>
+            </div>
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#2DD4BF] rounded"></span>
+              <span>CRISM Smectite Clays (Delta)</span>
+            </div>
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#D97706] rounded"></span>
+              <span>Vivianite/Greigite Redox Front</span>
+            </div>
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#6366F1] rounded"></span>
+              <span>Margin Carbonates</span>
+            </div>
+            <div className="flex items-center space-x-2 text-slate-700">
+              <span className="w-3 h-1.5 bg-[#EF4444] rounded"></span>
+              <span>Cliff Scarp Hazard (&gt;20°)</span>
+            </div>
+            <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-200">
+              EPSG:3857 Web Mercator | 0.25–232 m/px
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
