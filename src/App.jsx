@@ -14,12 +14,12 @@ export default function App() {
   // 'OPTICAL', 'MOLA_ELEVATION', 'MOLA_GRAY', 'CELESTIA', 'FREE_BLEND'
   const [activeMapMode, setActiveMapMode] = useState('FREE_BLEND');
 
-  // Tile Layer Opacities
+  // Tile Layer Opacities (NASA Mars Trek WMTS)
   const [layerOpacities, setLayerOpacities] = useState({
     mars_optical: 1.0,
     mola_color: 0.0,
     mola_gray: 0.0,
-    celestia_shaded: 0.0,
+    celestia_shaded: 1.0,
     themis_ir: 0.0,
     meda_atmos: 0.0
   });
@@ -244,7 +244,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsLeftDrawerOpen(true)}
                 title="Slide Planner Taskbar Open"
-                className="absolute top-1/2 -translate-y-1/2 left-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-l-0 border-slate-300 rounded-r-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
+                className="absolute top-[35%] -translate-y-1/2 left-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-l-0 border-slate-300 rounded-r-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
               >
                 <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold tracking-widest uppercase">
@@ -259,7 +259,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsRightDrawerOpen(true)}
                 title={`Slide ${activeTarget.num} Dossier Open`}
-                className="absolute top-1/2 -translate-y-1/2 right-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-r-0 border-slate-300 rounded-l-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
+                className="absolute top-[35%] -translate-y-1/2 right-0 z-[1000] bg-white/95 hover:bg-white text-slate-700 hover:text-terracotta-700 border border-r-0 border-slate-300 rounded-l-xl px-1.5 py-3.5 shadow-panel flex flex-col items-center space-y-1.5 transition-all duration-200 group backdrop-blur-sm"
               >
                 <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
                 <span className="[writing-mode:vertical-rl] text-[10px] font-mono font-bold tracking-widest uppercase">

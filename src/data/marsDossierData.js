@@ -450,56 +450,69 @@ export const FULL_TRAVERSE_TRACK = [
   { id: "tp-10", name: "T9: West Rim Uplands", targetId: "T9", lat: 18.4220, lng: 77.2207, elevation: -1973.6, distKm: 48.6, slopeDeg: 22.0, unit: "Noachian Basement Megabreccia" }
 ];
 
-// Verified Standard Web Mercator (EPSG:3857) Mars Satellite Tile Layers
+// Verified NASA Mars Trek WMTS (EQ / EPSG:4326 default028mm) Satellite Tile Layers
 export const NASA_TILE_LAYERS = [
   {
     id: "mars_optical",
-    name: "Mars Optical Satellite (Viking MDIM 2.1 Global)",
-    shortName: "Optical Mosaic",
-    description: "Standard Web Mercator colorized planetary mosaic hosted by OpenPlanetaryMap / CARTO.",
-    url: "https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-mars-basemap-v0-2/all/{z}/{x}/{y}.png",
-    attribution: "© OpenPlanetaryMap / NASA / JPL / USGS / CARTO",
+    name: "Viking MDIM 2.1 Color Global Mosaic",
+    shortName: "Viking Optical",
+    description: "NASA Mars Trek Viking Orbiter MDIM 2.1 colorized global mosaic (232 m/px).",
+    url: "https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/{z}/{y}/{x}.jpg",
+    attribution: "NASA / JPL-Caltech / USGS / Mars Trek",
     tms: false,
-    maxNativeZoom: 8,
-    maxZoom: 16,
+    maxNativeZoom: 7,
+    maxZoom: 17,
     defaultOpacity: 1.0,
     isPrimary: true
   },
   {
     id: "mola_color",
-    name: "Topographic Elevation (MOLA Colorized Relief)",
+    name: "MOLA Colorized Shaded Relief",
     shortName: "MOLA Topo Color",
-    description: "NASA Mars Global Surveyor MOLA colorized shaded relief altimetry.",
-    url: "https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/mola-color/{z}/{x}/{y}.png",
-    attribution: "NASA / GSFC / MOLA Team / WhereOnMars",
-    tms: true,
-    maxNativeZoom: 6,
-    maxZoom: 16,
+    description: "NASA Mars Trek Mars Global Surveyor MOLA colorized elevation shaded relief (463 m/px).",
+    url: "https://trek.nasa.gov/tiles/Mars/EQ/Mars_MGS_MOLA_ClrShade_merge_global_463m/1.0.0/default/default028mm/{z}/{y}/{x}.jpg",
+    attribution: "NASA / GSFC / JPL / Mars Trek",
+    tms: false,
+    maxNativeZoom: 7,
+    maxZoom: 17,
     defaultOpacity: 0.65
   },
   {
     id: "mola_gray",
-    name: "Topographic Hillshade (MOLA Grayscale Relief)",
-    shortName: "MOLA Topo Gray",
-    description: "High-contrast shaded relief hillshade showing crater rims, delta scarps, and valley fault lines.",
-    url: "https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/mola-gray/{z}/{x}/{y}.png",
-    attribution: "NASA / GSFC / MOLA Team / WhereOnMars",
-    tms: true,
-    maxNativeZoom: 6,
-    maxZoom: 16,
+    name: "THEMIS Day IR Global Mosaic (100 m/px)",
+    shortName: "THEMIS Day IR",
+    description: "NASA Mars Trek Mars Odyssey THEMIS Daytime Infrared controlled mosaic (100 m/px).",
+    url: "https://trek.nasa.gov/tiles/Mars/EQ/THEMIS_DayIR_ControlledMosaics_100m_v2_oct2018/1.0.0/default/default028mm/{z}/{y}/{x}.png",
+    attribution: "NASA / JPL / ASU / Mars Trek",
+    tms: false,
+    maxNativeZoom: 9,
+    maxZoom: 17,
     defaultOpacity: 0.50
   },
   {
     id: "celestia_shaded",
-    name: "Celestia / Viking 16k Global True-Color",
-    shortName: "Celestia Global",
-    description: "16k global true-color Martian surface mosaic providing high-fidelity regional color balance across Nili Planum.",
-    url: "https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/celestia_mars-shaded-16k_global/{z}/{x}/{y}.png",
-    attribution: "NASA / JPL / Celestia / WhereOnMars",
-    tms: true,
-    maxNativeZoom: 5,
-    maxZoom: 16,
-    defaultOpacity: 0.40
+    name: "Jezero MRO CTX (6 m) & HiRISE (25 cm) Mosaic",
+    shortName: "Jezero HiRISE",
+    description: "NASA Mars Trek Jezero Crater controlled ortho-mosaics from MRO CTX (6 m/px) and HiRISE (0.25 m/px).",
+    url: "https://trek.nasa.gov/tiles/Mars/EQ/JEZ_hirise_soc_006_orthoMosaic_25cm_Eqc_latTs0_lon0_first_dd/1.0.0/default/default028mm/{z}/{y}/{x}.png",
+    ctxUrl: "https://trek.nasa.gov/tiles/Mars/EQ/JEZ_ctx_B_soc_008_orthoMosaic_6m_Eqc_latTs0_lon0/1.0.0/default/default028mm/{z}/{y}/{x}.png",
+    attribution: "NASA / JPL / Univ. of Arizona / USGS / Mars Trek",
+    tms: false,
+    maxNativeZoom: 17,
+    maxZoom: 17,
+    defaultOpacity: 1.0
+  },
+  {
+    id: "themis_ir",
+    name: "THEMIS Night IR Thermal Inertia (100 m/px)",
+    shortName: "THEMIS Night IR",
+    description: "NASA Mars Trek Mars Odyssey THEMIS Nighttime Infrared thermal inertia mosaic (100 m/px).",
+    url: "https://trek.nasa.gov/tiles/Mars/EQ/THEMIS_NightIR_ControlledMosaics_100m_v2_oct2018/1.0.0/default/default028mm/{z}/{y}/{x}.png",
+    attribution: "NASA / JPL / ASU / Mars Trek",
+    tms: false,
+    maxNativeZoom: 9,
+    maxZoom: 17,
+    defaultOpacity: 0.0
   }
 ];
 

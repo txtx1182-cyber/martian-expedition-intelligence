@@ -8,6 +8,19 @@ import {
   MEDA_ATMOSPHERIC_DATA
 } from '../data/marsDossierData';
 
+// Custom Equirectangular CRS matching NASA Mars Trek EQ (default028mm: 2x1 at zoom 0, origin -180/+90)
+// with Mars Volumetric Mean Radius (3,389,500 m) for accurate scale bar & spherical measurements.
+const MarsEPSG4326 = L.extend({}, L.CRS.EPSG4326, {
+  R: 3389500
+});
+
+// 1x1 transparent PNG fallback for nodata/edge tiles on bounded Jezero mosaics
+const TRANSPARENT_TILE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+const JEZERO_CTX_BOUNDS = L.latLngBounds([18.2110274, 77.1604655], [18.7211945, 77.6991776]);
+const JEZERO_HIRISE_BOUNDS = L.latLngBounds([18.3067994, 77.2229331], [18.669315, 77.583964]);
+
 export default function MarsTrekMap({
   activeMapMode,
   layerOpacities = {},
@@ -31,17 +44,16 @@ export default function MarsTrekMap({
   const medaLayerGroupRef = useRef(null);
   const hoverMarkerRef = useRef(null);
 
-  // High-Res Zoom-Triggered Image Overlays Refs
-  const tier1OverlayRef = useRef(null);
-  const tier2OverlayRef = useRef(null);
-
   // Map Zoom & Legend State
   const [currentZoom, setCurrentZoom] = useState(11);
   const [isLegendOpen, setIsLegendOpen] = useState(true);
 
-  // Computed Thermal Opacity (0.0 to 1.0)
+  // Computed Opacities (0.0 to 1.0)
   const rawThermal = layerOpacities.thermal ?? layerOpacities.themis_ir ?? 0;
   const thermalOpacity = rawThermal > 1 ? rawThermal / 100 : rawThermal;
+  const hiResOpacity = activeMapMode === 'CELESTIA'
+    ? (layerOpacities.celestia_shaded ?? 1.0)
+    : (activeMapMode === 'FREE_BLEND' ? (layerOpacities.celestia_shaded ?? 1.0) : 0);
 
   // Estimate elevation in Jezero from planetocentric lat/lng
   const estimateElevation = (lat, lng) => {
@@ -52,15 +64,16 @@ export default function MarsTrekMap({
     return Math.round(Math.min(-1600, Math.max(-2650, elev)));
   };
 
-  // Initialize Leaflet Map (Standard Web Mercator EPSG:3857)
+  // Initialize Leaflet Map (NASA Mars Trek Equirectangular EPSG:4326 default028mm)
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [18.45, 77.40],
+      crs: MarsEPSG4326,
+      center: [18.46, 77.38],
       zoom: 11,
-      minZoom: 4,
-      maxZoom: 16,
+      minZoom: 2,
+      maxZoom: 17,
       zoomControl: false,
       attributionControl: true
     });
@@ -101,86 +114,97 @@ export default function MarsTrekMap({
     });
 
     // ==========================================================
-    // 1. REAL VERIFIED WEB MERCATOR SATELLITE TILE LAYERS
+    // 1. REAL NASA MARS TREK WMTS TILE LAYERS (EQ / default028mm)
     // ==========================================================
-    const opticalLayer = L.tileLayer(
-      'https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-mars-basemap-v0-2/all/{z}/{x}/{y}.png',
+    const vikingOpticalLayer = L.tileLayer(
+      'https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/{z}/{y}/{x}.jpg',
       {
-        attribution: '© OpenPlanetaryMap / NASA / JPL / USGS / CARTO',
-        maxNativeZoom: 8,
-        maxZoom: 16,
+        attribution: 'NASA / JPL-Caltech / USGS / U. of Arizona / ASU — Mars Trek WMTS',
+        tms: false,
+        maxNativeZoom: 7,
+        maxZoom: 17,
         zIndex: 1,
         opacity: layerOpacities.mars_optical ?? 1.0
       }
     ).addTo(map);
 
     const molaColorLayer = L.tileLayer(
-      'https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/mola-color/{z}/{x}/{y}.png',
+      'https://trek.nasa.gov/tiles/Mars/EQ/Mars_MGS_MOLA_ClrShade_merge_global_463m/1.0.0/default/default028mm/{z}/{y}/{x}.jpg',
       {
-        attribution: 'NASA / GSFC / MOLA Team / WhereOnMars',
-        tms: true,
-        maxNativeZoom: 6,
-        maxZoom: 16,
+        attribution: '',
+        tms: false,
+        maxNativeZoom: 7,
+        maxZoom: 17,
         zIndex: 2,
-        opacity: layerOpacities.mola_color ?? 0.65
+        opacity: layerOpacities.mola_color ?? 0.0
       }
     ).addTo(map);
 
-    const molaGrayLayer = L.tileLayer(
-      'https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/mola-gray/{z}/{x}/{y}.png',
+    const themisDayIrLayer = L.tileLayer(
+      'https://trek.nasa.gov/tiles/Mars/EQ/THEMIS_DayIR_ControlledMosaics_100m_v2_oct2018/1.0.0/default/default028mm/{z}/{y}/{x}.png',
       {
-        attribution: 'NASA / GSFC / MOLA Team / WhereOnMars',
-        tms: true,
-        maxNativeZoom: 6,
-        maxZoom: 16,
+        attribution: '',
+        tms: false,
+        maxNativeZoom: 9,
+        maxZoom: 17,
         zIndex: 3,
-        opacity: layerOpacities.mola_gray ?? 0.50
+        opacity: layerOpacities.mola_gray ?? 0.0
       }
     ).addTo(map);
 
-    const celestiaLayer = L.tileLayer(
-      'https://s3-eu-west-1.amazonaws.com/whereonmars.cartodb.net/celestia_mars-shaded-16k_global/{z}/{x}/{y}.png',
+    // ==========================================================
+    // 2. JEZERO CRATER LIVE MRO CTX (6 m/px) & HiRISE (25 cm/px)
+    // ==========================================================
+    const jezeroCtxLayer = L.tileLayer(
+      'https://trek.nasa.gov/tiles/Mars/EQ/JEZ_ctx_B_soc_008_orthoMosaic_6m_Eqc_latTs0_lon0/1.0.0/default/default028mm/{z}/{y}/{x}.png',
       {
-        attribution: 'NASA / JPL / Celestia / WhereOnMars',
-        tms: true,
-        maxNativeZoom: 5,
-        maxZoom: 16,
+        attribution: '',
+        tms: false,
+        bounds: JEZERO_CTX_BOUNDS,
+        minZoom: 8,
+        maxNativeZoom: 13,
+        maxZoom: 17,
         zIndex: 4,
-        opacity: layerOpacities.celestia_shaded ?? 0.40
+        errorTileUrl: TRANSPARENT_TILE,
+        opacity: layerOpacities.celestia_shaded ?? 1.0
+      }
+    ).addTo(map);
+
+    const jezeroHiriseLayer = L.tileLayer(
+      'https://trek.nasa.gov/tiles/Mars/EQ/JEZ_hirise_soc_006_orthoMosaic_25cm_Eqc_latTs0_lon0_first_dd/1.0.0/default/default028mm/{z}/{y}/{x}.png',
+      {
+        attribution: '',
+        tms: false,
+        bounds: JEZERO_HIRISE_BOUNDS,
+        minZoom: 11,
+        maxNativeZoom: 17,
+        maxZoom: 17,
+        zIndex: 5,
+        errorTileUrl: TRANSPARENT_TILE,
+        opacity: layerOpacities.celestia_shaded ?? 1.0
+      }
+    ).addTo(map);
+
+    const themisNightIrLayer = L.tileLayer(
+      'https://trek.nasa.gov/tiles/Mars/EQ/THEMIS_NightIR_ControlledMosaics_100m_v2_oct2018/1.0.0/default/default028mm/{z}/{y}/{x}.png',
+      {
+        attribution: '',
+        tms: false,
+        maxNativeZoom: 9,
+        maxZoom: 17,
+        zIndex: 6,
+        opacity: 0
       }
     ).addTo(map);
 
     tileLayersRef.current = {
-      mars_optical: opticalLayer,
+      mars_optical: vikingOpticalLayer,
       mola_color: molaColorLayer,
-      mola_gray: molaGrayLayer,
-      celestia_shaded: celestiaLayer
+      mola_gray: themisDayIrLayer,
+      jezero_ctx: jezeroCtxLayer,
+      jezero_hirise: jezeroHiriseLayer,
+      themis_night_ir: themisNightIrLayer
     };
-
-    // ==========================================================
-    // 2. ZOOM-TRIGGERED GEOREFERENCED HIGH-RES NASA HiRISE OVERLAYS
-    // ==========================================================
-    const tier1Overlay = L.imageOverlay(
-      '/maps/Layered Martian Delta and Cratered Plains.png',
-      [[18.425, 77.275], [18.525, 77.455]],
-      {
-        pane: 'highResOverlayPane',
-        opacity: 0,
-        className: 'transition-opacity duration-300'
-      }
-    ).addTo(map);
-    tier1OverlayRef.current = tier1Overlay;
-
-    const tier2Overlay = L.imageOverlay(
-      '/maps/Martian Cratered Sediment Landscape.png',
-      [[18.458, 77.272], [18.515, 77.375]],
-      {
-        pane: 'highResOverlayPane',
-        opacity: 0,
-        className: 'transition-opacity duration-300'
-      }
-    ).addTo(map);
-    tier2OverlayRef.current = tier2Overlay;
 
     // ==========================================================
     // 3. CRISM SPECTRAL MINERALOGY OVERLAYS
@@ -352,68 +376,61 @@ export default function MarsTrekMap({
     };
   }, [isMapClickWaypointMode, onMapClickAddWaypoint]);
 
-  // Update Tile Layer Opacities and Blend Modes
+  // Update Tile Layer Opacities and Zoom-Activated Jezero CTX / HiRISE Mosaics
   useEffect(() => {
     if (!tileLayersRef.current) return;
 
     const layers = tileLayersRef.current;
 
+    const setJezeroHighResOpacity = (val) => {
+      if (layers.jezero_ctx) layers.jezero_ctx.setOpacity(val);
+      if (layers.jezero_hirise) {
+        layers.jezero_hirise.setOpacity(currentZoom >= 11 ? val : 0);
+      }
+    };
+
     if (activeMapMode === 'OPTICAL') {
       if (layers.mars_optical) layers.mars_optical.setOpacity(layerOpacities.mars_optical ?? 1.0);
       if (layers.mola_color) layers.mola_color.setOpacity(0.0);
       if (layers.mola_gray) layers.mola_gray.setOpacity(0.0);
-      if (layers.celestia_shaded) layers.celestia_shaded.setOpacity(0.0);
+      setJezeroHighResOpacity(0.0);
     } else if (activeMapMode === 'MOLA_ELEVATION') {
       if (layers.mars_optical) layers.mars_optical.setOpacity(0.25);
       if (layers.mola_color) layers.mola_color.setOpacity(layerOpacities.mola_color ?? 0.85);
       if (layers.mola_gray) layers.mola_gray.setOpacity(0.15);
-      if (layers.celestia_shaded) layers.celestia_shaded.setOpacity(0.0);
+      setJezeroHighResOpacity(0.0);
     } else if (activeMapMode === 'MOLA_GRAY') {
       if (layers.mars_optical) layers.mars_optical.setOpacity(0.20);
       if (layers.mola_color) layers.mola_color.setOpacity(0.0);
       if (layers.mola_gray) layers.mola_gray.setOpacity(layerOpacities.mola_gray ?? 0.80);
-      if (layers.celestia_shaded) layers.celestia_shaded.setOpacity(0.0);
+      setJezeroHighResOpacity(0.0);
     } else if (activeMapMode === 'CELESTIA') {
-      if (layers.mars_optical) layers.mars_optical.setOpacity(0.10);
+      if (layers.mars_optical) layers.mars_optical.setOpacity(0.35);
       if (layers.mola_color) layers.mola_color.setOpacity(0.0);
       if (layers.mola_gray) layers.mola_gray.setOpacity(0.0);
-      if (layers.celestia_shaded) layers.celestia_shaded.setOpacity(layerOpacities.celestia_shaded ?? 0.85);
+      setJezeroHighResOpacity(layerOpacities.celestia_shaded ?? 1.0);
     } else {
       if (layers.mars_optical) layers.mars_optical.setOpacity(layerOpacities.mars_optical ?? 1.0);
-      if (layers.mola_color) layers.mola_color.setOpacity(layerOpacities.mola_color ?? 0.65);
-      if (layers.mola_gray) layers.mola_gray.setOpacity(layerOpacities.mola_gray ?? 0.50);
-      if (layers.celestia_shaded) layers.celestia_shaded.setOpacity(layerOpacities.celestia_shaded ?? 0.40);
-    }
-  }, [activeMapMode, layerOpacities]);
-
-  // Manage Zoom-Triggered HiRISE Overlay Fades
-  useEffect(() => {
-    const isCelestiaActive = activeMapMode === 'CELESTIA' || (layerOpacities && layerOpacities.celestia_shaded > 0.05);
-    const tier1 = tier1OverlayRef.current;
-    const tier2 = tier2OverlayRef.current;
-
-    if (!tier1 || !tier2) return;
-
-    if (!isCelestiaActive || currentZoom < 11) {
-      tier1.setOpacity(0);
-      tier2.setOpacity(0);
-    } else if (currentZoom >= 11 && currentZoom < 13) {
-      tier1.setOpacity(0.96);
-      tier2.setOpacity(0);
-    } else if (currentZoom >= 13) {
-      tier1.setOpacity(0.20);
-      tier2.setOpacity(0.98);
+      if (layers.mola_color) layers.mola_color.setOpacity(layerOpacities.mola_color ?? 0.0);
+      if (layers.mola_gray) layers.mola_gray.setOpacity(layerOpacities.mola_gray ?? 0.0);
+      setJezeroHighResOpacity(layerOpacities.celestia_shaded ?? 1.0);
     }
   }, [activeMapMode, layerOpacities, currentZoom]);
 
-  // Manage THEMIS Thermal Inertia Overlay Updates (Strictly in thermalPane zIndex: 480)
+  // Manage THEMIS Night IR Tile + Thermal Inertia Vector Overlay Updates
   useEffect(() => {
+    const layers = tileLayersRef.current;
+    const rawOpacity = layerOpacities.thermal ?? layerOpacities.themis_ir ?? 0;
+    const opacity = rawOpacity > 1 ? rawOpacity / 100 : rawOpacity;
+
+    if (layers && layers.themis_night_ir) {
+      layers.themis_night_ir.setOpacity(opacity > 0.005 ? opacity * 0.65 : 0);
+    }
+
     const themisGroup = themisLayerGroupRef.current;
     if (!themisGroup) return;
 
     themisGroup.clearLayers();
-    const rawOpacity = layerOpacities.thermal ?? layerOpacities.themis_ir ?? 0;
-    const opacity = rawOpacity > 1 ? rawOpacity / 100 : rawOpacity;
     if (opacity <= 0.005) return;
 
     THEMIS_THERMAL_INERTIA_ZONES.forEach(zone => {
@@ -563,7 +580,7 @@ export default function MarsTrekMap({
         const isEnd = idx === activeRoutePoints.length - 1;
 
         const badgeHtml = `
-          <div class="flex items-center justify-center w-6 h-6 rounded-full border-2 border-white shadow-md font-mono text-[11px] font-bold transform -translate-x-1/2 -translate-y-1/2 ${
+          <div class="flex items-center justify-center w-6 h-6 rounded-full border-2 border-white shadow-md font-mono text-[11px] font-bold ${
             isStart ? 'bg-emerald-600 text-white ring-2 ring-emerald-300' : (isEnd ? 'bg-amber-600 text-white ring-2 ring-amber-300' : 'bg-slate-900 text-white')
           }">
             ${idx + 1}
@@ -574,7 +591,7 @@ export default function MarsTrekMap({
           html: badgeHtml,
           className: 'leaflet-route-sequence-badge',
           iconSize: [24, 24],
-          iconAnchor: [12, 12]
+          iconAnchor: [-14, 22]
         });
 
         const badgeMarker = L.marker([pt.lat, pt.lng], {
@@ -673,15 +690,17 @@ export default function MarsTrekMap({
         </div>
       )}
 
-      {/* High-Res HiRISE Zoom Indicator Pill */}
-      {activeMapMode === 'CELESTIA' && currentZoom >= 11 && (
+      {/* NASA Mars Trek High-Res Jezero Mosaic Indicator Pill */}
+      {hiResOpacity > 0.05 && currentZoom >= 9 && (
         <div 
           className="absolute top-4 left-4 z-[1000] pointer-events-auto bg-slate-950/85 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg border border-slate-700 shadow-panel text-[11px] font-mono flex items-center space-x-2"
           style={{ zIndex: 1000 }}
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>
-            {currentZoom >= 13 ? 'NASA HiRISE Tier 2: Outcrop Sub-Meter (~0.25 m/px)' : 'NASA HiRISE Tier 1: Western Delta (~0.5 m/px)'}
+            {currentZoom >= 11
+              ? 'NASA Mars Trek HiRISE Mosaic (0.25 m/px)'
+              : 'NASA Mars Trek CTX Mosaic (6 m/px)'}
           </span>
         </div>
       )}
@@ -770,7 +789,7 @@ export default function MarsTrekMap({
               <span>Cliff Scarp Hazard (&gt;20°)</span>
             </div>
             <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-200">
-              EPSG:3857 Web Mercator | 0.25–232 m/px
+              NASA Mars Trek EQ (EPSG:4326) | 0.25–232 m/px
             </div>
           </div>
         )}

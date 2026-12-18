@@ -62,8 +62,8 @@ export default function TraversePlannerDrawer({
     {
       id: 'mars_optical',
       modeKey: 'OPTICAL',
-      title: '1. Mars Optical Satellite',
-      specs: 'Viking MDIM 2.1 | XYZ | native zoom ≤ 8',
+      title: '1. Viking MDIM 2.1 Optical',
+      specs: 'NASA Mars Trek | EQ | native zoom ≤ 7',
       tag: 'Natural Color',
       defaultVal: 1.0
     },
@@ -71,31 +71,31 @@ export default function TraversePlannerDrawer({
       id: 'mola_color',
       modeKey: 'MOLA_ELEVATION',
       title: '2. MOLA Colorized Elevation',
-      specs: 'Laser Altimeter | TMS: true | native zoom ≤ 6',
+      specs: 'NASA Mars Trek | EQ | native zoom ≤ 7',
       tag: 'Hypsometric',
       defaultVal: 0.85
     },
     {
       id: 'mola_gray',
       modeKey: 'MOLA_GRAY',
-      title: '3. MOLA Shaded Relief',
-      specs: 'Hillshade | TMS: true | native zoom ≤ 6',
-      tag: 'Hillshade',
+      title: '3. THEMIS Day IR Relief',
+      specs: 'NASA Mars Trek | 100 m/px | zoom ≤ 9',
+      tag: 'Morphology',
       defaultVal: 0.80
     },
     {
       id: 'celestia_shaded',
       modeKey: 'CELESTIA',
-      title: '4. Celestia 16k True-Color + HiRISE Zoom Overlays',
-      specs: '16k Global + HiRISE | TMS: true | native zoom ≤ 5',
-      tag: 'HiRISE Zoom Ready',
+      title: '4. Jezero MRO CTX (6 m) + HiRISE (25 cm)',
+      specs: 'NASA Mars Trek | Jezero WMTS | zoom ≤ 17',
+      tag: 'Live 25 cm/px',
       defaultVal: 1.0
     },
     {
       id: 'themis_ir',
       modeKey: 'FREE_BLEND',
       title: '5. Thermal Infrared Inertia',
-      specs: 'THEMIS Day/Night IR | 100 m/px',
+      specs: 'Mars Trek THEMIS Night IR | 100 m/px',
       tag: 'Thermal Inertia',
       defaultVal: 0.70,
       guardrailNote: 'Native resolution ~100 m/px — regional thermal context only; do not infer boulder-scale safety'
@@ -740,8 +740,8 @@ export default function TraversePlannerDrawer({
 
             {/* Scientific Guidance Badge */}
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-mono text-slate-600 leading-relaxed">
-              <span className="font-bold text-slate-800 block mb-0.5">💡 MULTI-SPECTRAL BLEND:</span>
-              Stack <strong>MOLA Color</strong> (40%–60%) over <strong>Mars Optical</strong> (100%) for colored hypsometric topography, or use <strong>Celestia</strong> (100%) for auto-fading HiRISE zoom photography.
+              <span className="font-bold text-slate-800 block mb-0.5">💡 NASA MARS TREK BLEND:</span>
+              Stack <strong>MOLA Color</strong> (40%–60%) over <strong>Viking Optical</strong> or <strong>Jezero CTX/HiRISE</strong> (100%) for hypsometric topography, or enable <strong>THEMIS Night IR</strong> for thermal inertia context.
             </div>
           </div>
         )}
